@@ -132,7 +132,13 @@ $client->remove();
 
 // Chaining
 $client->scenario('welcome_scenario')->email('john@example.com')->remove();
+
+// Every contact of an account ID, without email or phone
+$client->scenario('relaunch_partners_sign')->accountId('SAGE-001')->remove();
 ```
+
+`remove()` requires an email, a phone or a non-empty account ID; with an account ID only, a
+non-empty `scenario()` is mandatory. `add()` still requires an email or a phone.
 
 #### Remove - Approche Orientée Objet
 

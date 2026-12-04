@@ -96,3 +96,105 @@ describe('Remove Contact', function () {
         );
     });
 });
+
+describe('Remove Contact by accountId', function () {
+    it('Remove all contacts of an accountId without email or phone', function () {
+        $mockHttp = getMockHttp($this->mailer);
+        $mockHttp->setResponse(['status' => 'success'], 200);
+
+        $this->mailer
+            ->scenario('relaunch_partners_sign')
+            ->accountId('SAGE-001')
+            ->remove();
+
+        expect($mockHttp->getLastUrl())->toBe('https://api.exemple.com/contact/remove');
+        expect($mockHttp->getLastPayload())->toBe([
+            'scenario' => 'relaunch_partners_sign',
+            'account_id' => 'SAGE-001',
+        ]);
+    });
+
+    it('Remove a contact with accountId and email', function () {
+        $mockHttp = getMockHttp($this->mailer);
+        $mockHttp->setResponse(['status' => 'success'], 200);
+
+        $this->mailer
+            ->scenario('relaunch_partners_sign')
+            ->accountId('SAGE-001')
+            ->toEmail('partner@example.com')
+            ->remove();
+
+        expect($mockHttp->getLastUrl())->toContain('/contact/remove');
+        expect($mockHttp->getLastPayload())->toBe([
+            'email' => 'partner@example.com',
+            'scenario' => 'relaunch_partners_sign',
+            'account_id' => 'SAGE-001',
+        ]);
+    });
+
+    it('Remove without email, phone or accountId - should throw exception', function () {
+        $mockHttp = getMockHttp($this->mailer);
+
+        expect(fn() => $this->mailer->scenario('relaunch_partners_sign')->remove())->toThrow(
+            InvalidArgumentException::class,
+            'remove() nécessite un email, un téléphone et/ou un accountId non vide.',
+        );
+        expect($mockHttp->getLastRequest())->toBeEmpty();
+    });
+
+    it('Remove with a blank accountId - should throw exception', function (string $accountId) {
+        $mockHttp = getMockHttp($this->mailer);
+
+        expect(fn() => $this->mailer
+            ->scenario('relaunch_partners_sign')
+            ->accountId($accountId)
+            ->remove()
+        )->toThrow(
+            InvalidArgumentException::class,
+            'remove() nécessite un email, un téléphone et/ou un accountId non vide.',
+        );
+        expect($mockHttp->getLastRequest())->toBeEmpty();
+    })->with(['', '   ', '0']);
+
+    it('Remove with accountId only and no scenario - should throw exception', function (
+        ?string $scenario,
+    ) {
+        $mockHttp = getMockHttp($this->mailer);
+
+        if ($scenario !== null) {
+            $this->mailer->scenario($scenario);
+        }
+
+        expect(fn() => $this->mailer->accountId('SAGE-001')->remove())->toThrow(
+            InvalidArgumentException::class,
+            'remove() avec un accountId seul nécessite un scenario() non vide.',
+        );
+        expect($mockHttp->getLastRequest())->toBeEmpty();
+    })->with([null, '', '   ', '0']);
+
+    it('Remove with accountId and multiple emails - should throw exception', function () {
+        $mockHttp = getMockHttp($this->mailer);
+
+        expect(fn() => $this->mailer
+            ->scenario('relaunch_partners_sign')
+            ->accountId('SAGE-001')
+            ->toEmail(['john@example.com', 'jane@example.com'])
+            ->remove()
+        )->toThrow(
+            InvalidArgumentException::class,
+            'remove() ne peut être utilisé qu\'avec un seul destinataire.',
+        );
+        expect($mockHttp->getLastRequest())->toBeEmpty();
+    });
+
+    it('Add with accountId only - should still throw exception', function () {
+        $mockHttp = getMockHttp($this->mailer);
+
+        expect(fn() => $this->mailer
+            ->scenario('relaunch_partners_sign')
+            ->accountId('SAGE-001')
+            ->add()
+        )->toThrow(InvalidArgumentException::class, 'add() nécessite un email et/ou un téléphone.');
+        expect($mockHttp->getLastRequest())->toBeEmpty();
+    });
+});

@@ -111,16 +111,16 @@ class MailerClient
     }
 
     /**
-     * Remove a contact.
+     * Remove a contact, or every contact of an account ID within the scenario.
      *
-     * @throws \InvalidArgumentException If recipient is multiple or not properly set
+     * @throws \InvalidArgumentException If recipient is multiple or no email, phone or accountId
      * @throws \RuntimeException When the API responds with an error.
      *
      * @return string
      */
     public function remove(): string
     {
-        $this->validateSingleRecipient('remove');
+        $this->validateRemoveCriteria();
 
         return (new Makers($this, 'POST', '/contact/remove'))->executeSingle();
     }

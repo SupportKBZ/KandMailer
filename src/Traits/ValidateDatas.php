@@ -42,6 +42,48 @@ trait ValidateDatas
             );
         }
 
+        $this->validateNotMultipleRecipients($method);
+    }
+
+    /**
+     * Validate that remove() targets an email, a phone or an account ID within a scenario.
+     *
+     * @throws \InvalidArgumentException If criteria are missing or recipient is multiple
+     */
+    private function validateRemoveCriteria(): void
+    {
+        if ($this->email === null && $this->phone === null) {
+            if (!$this->isApiFilterValue($this->accountId)) {
+                throw new \InvalidArgumentException(
+                    'remove() nécessite un email, un téléphone et/ou un accountId non vide.'
+                );
+            }
+
+            if (!$this->isApiFilterValue($this->scenario)) {
+                throw new \InvalidArgumentException(
+                    'remove() avec un accountId seul nécessite un scenario() non vide.'
+                );
+            }
+        }
+
+        $this->validateNotMultipleRecipients('remove');
+    }
+
+    /**
+     * Mirror the API filters, which ignore empty or "0" values.
+     */
+    private function isApiFilterValue(?string $value): bool
+    {
+        return !empty(trim($value ?? ''));
+    }
+
+    /**
+     * Validate that email and phone are not arrays.
+     *
+     * @throws \InvalidArgumentException If recipient is multiple
+     */
+    private function validateNotMultipleRecipients(string $method): void
+    {
         if (is_array($this->email) || is_array($this->phone)) {
             throw new \InvalidArgumentException(
                 "{$method}() ne peut être utilisé qu'avec un seul destinataire. " .
